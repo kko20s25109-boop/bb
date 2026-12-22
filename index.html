@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>구독 지킴이 - 구독료 결제일 알림 앱</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --danger: #ef4444;
+      --warning-bg: #fef2f2;
+      --warning-border: #fecaca;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 860px; margin: 0 auto; }
+
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    header h1 { margin: 0; font-size: 1.6rem; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
+
+    .btn { border: none; border-radius: 10px; padding: 9px 14px; font-weight: 600; cursor: pointer; font-size: 0.9rem; transition: 0.15s; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { background: #f9fafb; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; padding: 6px 10px; font-size: 0.82rem; }
+    .btn-success { background: #dcfce7; color: #166534; padding: 6px 10px; font-size: 0.82rem; }
+    .btn-small { padding: 6px 10px; font-size: 0.82rem; }
+
+    .auth-wrap { max-width: 440px; margin: 48px auto; }
+    .auth-header { text-align: center; margin-bottom: 20px; }
+    .auth-header h1 { margin: 0; font-size: 1.8rem; }
+    .auth-header p { margin: 8px 0 0; color: var(--muted); font-size: 0.93rem; line-height: 1.5; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .auth-notice {
+      margin-top: 14px; padding: 10px 12px; border-radius: 10px;
+      background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 0.82rem; line-height: 1.45;
+    }
+    .auth-error { margin-top: 10px; color: #b91c1c; font-size: 0.86rem; font-weight: 600; display: none; }
+    .auth-info { margin-top: 10px; color: #166534; font-size: 0.86rem; font-weight: 600; display: none; line-height: 1.45; }
+
+    .alert-banner {
+      background: var(--warning-bg); border: 1px solid var(--warning-border);
+      border-radius: 12px; padding: 14px 18px; margin-bottom: 16px; color: #991b1b; display: none;
+    }
+    .alert-banner strong { display: block; margin-bottom: 4px; }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .card { background: var(--card); border-radius: 14px; padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border); }
+    .summary-label { font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    .summary-value { font-size: 1.45rem; font-weight: 700; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-top: 12px; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 5px; color: #374151; }
+    input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="date"], select {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.93rem;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+    .trial-box {
+      margin-top: 12px; padding: 12px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px;
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    }
+    .trial-check { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.9rem; cursor: pointer; margin: 0; }
+    .trial-months-wrap { display: none; align-items: center; gap: 8px; font-size: 0.88rem; }
+
+    .auto-preview {
+      margin-top: 12px; padding: 10px 12px; background: #eef2ff;
+      border-radius: 8px; font-size: 0.9rem; color: #312e81; font-weight: 600;
+    }
+
+    .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin: 18px 0 12px; }
+    .tabs { display: flex; gap: 6px; }
+    .tab-btn { background: #e5e7eb; color: #374151; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; font-size: 0.88rem; }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+
+    .sub-item {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: #fff; margin-bottom: 10px;
+    }
+    .sub-item.urgent { border-color: #f87171; background: #fffbfb; }
+    .sub-item.ended { opacity: 0.78; background: #f9fafb; }
+    .sub-info h3 { margin: 0 0 4px; font-size: 1.05rem; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .sub-meta { font-size: 0.85rem; color: var(--muted); line-height: 1.45; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; }
+    .badge-dday { background: #e0e7ff; color: #3730a3; }
+    .badge-urgent { background: #fee2e2; color: #b91c1c; }
+    .badge-trial { background: #fef3c7; color: #92400e; }
+    .sub-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .price { font-weight: 700; font-size: 1.05rem; margin-right: 4px; }
+
+    .empty { text-align: center; color: var(--muted); padding: 26px 0; }
+    .status-pill { font-size: 0.82rem; color: #3730a3; background: #eef2ff; padding: 5px 10px; border-radius: 999px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 로그인 / 회원가입 화면 -->
+    <div id="authSection" class="auth-wrap">
+      <div class="auth-header">
+        <h1>구독 지킴이</h1>
+        <p>각자 자기 계정으로 구독 목록을 안전하게 관리하고<br />결제 예정일과 무료 체험 종료일을 미리 확인하세요.</p>
+      </div>
+      <div class="card">
+        <div class="auth-tabs">
+          <button type="button" class="tab-btn active" id="authTabLogin">로그인</button>
+          <button type="button" class="tab-btn" id="authTabRegister">회원가입</button>
+        </div>
+        <form id="authForm">
+          <div class="field">
+            <label for="authEmail">이메일</label>
+            <input type="email" id="authEmail" placeholder="example@email.com" required />
+          </div>
+          <div class="field">
+            <label for="authPassword">비밀번호 (6자 이상)</label>
+            <input type="password" id="authPassword" placeholder="6자 이상 입력" minlength="6" required />
+          </div>
+          <button type="submit" class="btn btn-primary" id="btnAuthSubmit" style="width:100%;">로그인</button>
+          <div id="authError" class="auth-error"></div>
+          <div id="authInfo" class="auth-info"></div>
+        </form>
+        <div class="auth-notice">
+          안내: 메모 칸에는 카드·계좌번호, 서비스 비밀번호, 전화번호 등 민감한 개인정보를 입력하지 마세요.
+        </div>
+      </div>
+    </div>
+
+    <!-- 메인 앱 화면 -->
+    <div id="appSection" style="display:none;">
+      <header>
+        <div>
+          <h1>구독 지킴이</h1>
+          <p>무료 체험 종료일, 다음 결제일 자동 계산 및 사용자별 DB 저장</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <span id="dbStatus" class="status-pill">연결됨</span>
+          <button type="button" class="btn btn-outline btn-small" id="btnNotifyPerm">브라우저 알림 허용</button>
+          <button type="button" class="btn btn-outline btn-small" id="btnTestNotify">테스트 알림</button>
+          <button type="button" class="btn btn-outline btn-small" id="btnLogout">로그아웃</button>
+        </div>
+      </header>
+
+      <div id="alertBanner" class="alert-banner"></div>
+
+      <div class="summary-grid">
+        <div class="card">
+          <div class="summary-label">월 평균 총 구독료 (진행 중)</div>
+          <div class="summary-value" id="totalMonthly">0원</div>
+        </div>
+        <div class="card">
+          <div class="summary-label">현재 구독 중인 서비스</div>
+          <div class="summary-value" id="subCount">0개</div>
+        </div>
+        <div class="card">
+          <div class="summary-label">가장 가까운 결제/전환일</div>
+          <div class="summary-value" id="nextDueText">-</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 18px;">
+        <h2 style="margin:0; font-size:1.1rem;" id="formTitle">새 구독 추가</h2>
+        <form id="subForm">
+          <input type="hidden" id="editId" />
+          <div class="form-grid">
+            <div>
+              <label for="name">서비스명</label>
+              <input type="text" id="name" placeholder="예: 영상 스트리밍" required />
+            </div>
+            <div>
+              <label for="price">결제/전환 금액 (원)</label>
+              <input type="number" id="price" min="0" step="1" placeholder="예: 13500" required />
+            </div>
+            <div>
+              <label for="cycle">결제 주기</label>
+              <select id="cycle">
+                <option value="monthly">매월 자동 계산</option>
+                <option value="yearly">매년 자동 계산</option>
+              </select>
+            </div>
+            <div>
+              <label for="lastPaidDate">시작일 / 최근 결제일</label>
+              <input type="date" id="lastPaidDate" required />
+            </div>
+            <div>
+              <label for="notifyDays">며칠 전 알림</label>
+              <select id="notifyDays">
+                <option value="1">1일 전</option>
+                <option value="3" selected>3일 전</option>
+                <option value="7">7일 전</option>
+              </select>
+            </div>
+            <div>
+              <label for="memo">메모 (선택·개인정보 입력 금지)</label>
+              <input type="text" id="memo" placeholder="예: 가족 공유" />
+            </div>
+          </div>
+
+          <div class="trial-box">
+            <label class="trial-check">
+              <input type="checkbox" id="isTrial" />
+              <span>무료 체험 기간이 있어요 (일정 개월 무료 후 유료 전환)</span>
+            </label>
+            <div class="trial-months-wrap" id="trialMonthsWrap">
+              <span>무료 기간:</span>
+              <input type="number" id="trialMonths" min="1" max="36" value="1" style="width:70px; padding:5px 8px;" />
+              <span>개월</span>
+            </div>
+          </div>
+
+          <div class="auto-preview" id="nextDatePreview">
+            다음 결제 예정일: 날짜를 선택하면 자동으로 계산됩니다.
+          </div>
+
+          <div style="margin-top: 14px; display:flex; gap:8px;">
+            <button type="submit" class="btn btn-primary" id="btnSubmit">구독 저장하기</button>
+            <button type="button" class="btn btn-outline" id="btnCancelEdit" style="display:none;">취소</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="toolbar">
+        <div class="tabs">
+          <button type="button" class="tab-btn active" id="tabActive">진행 중 구독</button>
+          <button type="button" class="tab-btn" id="tabEnded">이전 기록 (재구독)</button>
+        </div>
+        <select id="sortSelect" style="width:auto;">
+          <option value="due">결제 임박한 순</option>
+          <option value="price">금액 높은 순</option>
+        </select>
+      </div>
+
+      <div id="subList"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // ★ 아래 두 값만 본인의 Supabase 프로젝트 값으로 교체하세요!
+    // (주의: service_role / secret 키는 절대 넣지 말고 공개용 anon / publishable 키만 넣으세요)
+    const SUPABASE_URL = "https://ixbaewdtmnfvhngkzmse.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_SFHBTsFmD0dkQKlZvUxm7Q_mxqSYIyV";
+
+    const isConfigured =
+      SUPABASE_URL.startsWith("https://") &&
+      !SUPABASE_URL.includes("여기에_") &&
+      SUPABASE_ANON_KEY.trim().length > 0 &&
+      !SUPABASE_ANON_KEY.includes("여기에_");
+
+    const sb = (window.supabase && isConfigured)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    let authMode = "login"; // login | register
+    let currentUser = null;
+    let subs = [];
+    let currentTab = "active";
+    let isRolling = false;
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function translateAuthError(message) {
+      const msg = String(message || "");
+      if (msg.includes("Invalid login credentials")) return "이메일 또는 비밀번호가 맞지 않습니다.";
+      if (msg.includes("User already registered")) return "이미 가입된 이메일입니다. 로그인해 주세요.";
+      if (msg.includes("Email not confirmed")) return "이메일 인증이 완료되지 않았습니다. 메일함의 인증 링크를 눌러 주세요.";
+      if (msg.includes("Password should be at least")) return "비밀번호는 6자 이상으로 입력해 주세요.";
+      return msg || "요청 처리 중 오류가 발생했습니다.";
+    }
+
+    function showAuthMessage(errorMsg, infoMsg = "") {
+      const errEl = document.getElementById("authError");
+      const infoEl = document.getElementById("authInfo");
+      errEl.textContent = errorMsg;
+      errEl.style.display = errorMsg ? "block" : "none";
+      infoEl.textContent = infoMsg;
+      infoEl.style.display = infoMsg ? "block" : "none";
+    }
+
+    function updateDbStatus(text) {
+      const label = currentUser && currentUser.email ? currentUser.email.split("@")[0] : "";
+      document.getElementById("dbStatus").textContent = label ? `${label} · ${text}` : text;
+    }
+
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function addMonths(dateStr, monthsToAdd) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const totalMonths = (m - 1) + monthsToAdd;
+      const nextYear = y + Math.floor(totalMonths / 12);
+      const nextMonth = (totalMonths % 12) + 1;
+      const lastDay = new Date(nextYear, nextMonth, 0).getDate();
+      const nextDay = Math.min(d, lastDay);
+      return `${nextYear}-${String(nextMonth).padStart(2, "0")}-${String(nextDay).padStart(2, "0")}`;
+    }
+
+    function calcNextDate(baseDate, cycle, isTrial, trialMonths) {
+      if (isTrial) return addMonths(baseDate, Number(trialMonths) || 1);
+      return cycle === "monthly" ? addMonths(baseDate, 1) : addMonths(baseDate, 12);
+    }
+
+    function getDaysLeft(targetDateStr) {
+      const [ty, tm, td] = todayStr().split("-").map(Number);
+      const [ny, nm, nd] = targetDateStr.split("-").map(Number);
+      const today = new Date(ty, tm - 1, td);
+      const target = new Date(ny, nm - 1, nd);
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function fromRow(r) {
+      return {
+        id: r.id,
+        name: r.name,
+        price: Number(r.price || 0),
+        cycle: r.cycle === "yearly" ? "yearly" : "monthly",
+        lastPaidDate: r.last_paid_date,
+        nextDate: r.next_date,
+        notifyDays: Number(r.notify_days || 3),
+        memo: r.memo || "",
+        isTrial: !!r.is_trial,
+        trialMonths: Number(r.trial_months || 1),
+        status: r.status === "ended" ? "ended" : "active"
+      };
+    }
+
+    function showAuthScreen() {
+      currentUser = null;
+      subs = [];
+      document.getElementById("authForm").reset();
+      resetForm();
+      document.getElementById("appSection").style.display = "none";
+      document.getElementById("authSection").style.display = "block";
+    }
+
+    async function enterApp(user) {
+      currentUser = user;
+      showAuthMessage("");
+      document.getElementById("authSection").style.display = "none";
+      document.getElementById("appSection").style.display = "block";
+      document.getElementById("lastPaidDate").value = todayStr();
+      resetForm();
+      await loadSubscriptions();
+    }
+
+    async function loadSubscriptions() {
+      if (!sb || !currentUser) return;
+      updateDbStatus("불러오는 중...");
+      const { data, error } = await sb
+        .from("subscriptions")
+        .select("*")
+        .order("created_at", { ascending: true });
+
+      if (error) {
+        updateDbStatus("불러오기 실패");
+        alert("구독 목록을 불러오지 못했습니다: " + error.message);
+        return;
+      }
+
+      subs = (data || []).map(fromRow);
+      updateDbStatus("동기화됨");
+      render();
+      await rollForwardExpired();
+    }
+
+    async function rollForwardExpired() {
+      if (!sb || !currentUser || isRolling) return;
+      const updates = [];
+
+      subs.forEach(item => {
+        if (item.status === "ended") return;
+        let { lastPaidDate, nextDate, isTrial } = item;
+        if (!nextDate || !/^\d{4}-\d{2}-\d{2}$/.test(nextDate)) return;
+
+        let changed = false;
+        let guard = 0;
+        while (getDaysLeft(nextDate) < 0 && guard < 120) {
+          lastPaidDate = nextDate;
+          isTrial = false;
+          nextDate = calcNextDate(lastPaidDate, item.cycle, false, 0);
+          changed = true;
+          guard++;
+        }
+
+        if (changed) {
+          updates.push({ id: item.id, lastPaidDate, nextDate, isTrial });
+        }
+      });
+
+      if (updates.length === 0) return;
+
+      isRolling = true;
+      try {
+        updateDbStatus("날짜 갱신 중...");
+        const results = await Promise.all(
+          updates.map(u =>
+            sb.from("subscriptions")
+              .update({
+                last_paid_date: u.lastPaidDate,
+                next_date: u.nextDate,
+                is_trial: u.isTrial
+              })
+              .eq("id", u.id)
+              .select()
+              .single()
+          )
+        );
+
+        let anyUpdated = false;
+        results.forEach(({ data, error }) => {
+          if (!error && data) {
+            const idx = subs.findIndex(s => s.id === data.id);
+            if (idx >= 0) {
+              subs[idx] = fromRow(data);
+              anyUpdated = true;
+            }
+          }
+        });
+
+        updateDbStatus("동기화됨");
+        if (anyUpdated) render();
+      } finally {
+        isRolling = false;
+      }
+    }
+
+    function updatePreview() {
+      const base = document.getElementById("lastPaidDate").value;
+      const cycle = document.getElementById("cycle").value;
+      const isTrial = document.getElementById("isTrial").checked;
+      const trialMonths = document.getElementById("trialMonths").value;
+      const price = Number(document.getElementById("price").value || 0);
+      const preview = document.getElementById("nextDatePreview");
+
+      if (!base) {
+        preview.textContent = "다음 결제 예정일: 날짜를 선택하면 자동으로 계산됩니다.";
+        return;
+      }
+      const next = calcNextDate(base, cycle, isTrial, trialMonths);
+      const dLeft = getDaysLeft(next);
+      const dLabel = dLeft === 0 ? "D-Day" : dLeft > 0 ? `D-${dLeft}` : `D+${Math.abs(dLeft)}`;
+      if (isTrial) {
+        preview.textContent = `무료 체험 종료(유료 전환일): ${next} (${dLabel}) · 전환 금액: ${price.toLocaleString()}원`;
+      } else {
+        const cycleLabel = cycle === "monthly" ? "매월" : "매년";
+        preview.textContent = `자동 계산된 다음 결제 예정일 (${cycleLabel}): ${next} (${dLabel})`;
+      }
+    }
+
+    function render() {
+      if (!currentUser) return;
+
+      const activeSubs = subs.filter(s => s.status !== "ended");
+      const totalMonthly = activeSubs.reduce((sum, s) => sum + (s.cycle === "monthly" ? s.price : s.price / 12), 0);
+      document.getElementById("totalMonthly").textContent = Math.round(totalMonthly).toLocaleString() + "원";
+      document.getElementById("subCount").textContent = activeSubs.length + "개";
+
+      if (activeSubs.length > 0) {
+        const nearest = [...activeSubs].sort((a, b) => getDaysLeft(a.nextDate) - getDaysLeft(b.nextDate))[0];
+        const d = getDaysLeft(nearest.nextDate);
+        document.getElementById("nextDueText").textContent = d === 0 ? "오늘 (D-Day)" : d > 0 ? `D-${d}` : `D+${Math.abs(d)}`;
+      } else {
+        document.getElementById("nextDueText").textContent = "-";
+      }
+
+      const urgentItems = activeSubs.filter(s => getDaysLeft(s.nextDate) <= s.notifyDays);
+      const banner = document.getElementById("alertBanner");
+      if (urgentItems.length > 0) {
+        banner.style.display = "block";
+        banner.innerHTML = `<strong>결제(또는 유료 전환)가 곧 예정된 구독이 ${urgentItems.length}건 있습니다!</strong>` +
+          urgentItems.map(s => {
+            const d = getDaysLeft(s.nextDate);
+            const label = d === 0 ? "오늘 결제" : d > 0 ? `${d}일 남음` : `${Math.abs(d)}일 지남`;
+            const typeText = s.isTrial ? "[무료체험 종료] " : "";
+            return `<div>• ${typeText}${escapeHtml(s.name)} (${escapeHtml(s.nextDate)}, ${label}) - ${Number(s.price).toLocaleString()}원</div>`;
+          }).join("");
+      } else {
+        banner.style.display = "none";
+      }
+
+      const sortBy = document.getElementById("sortSelect").value;
+      const targetList = subs
+        .filter(s => currentTab === "active" ? s.status !== "ended" : s.status === "ended")
+        .sort((a, b) => sortBy === "price" ? b.price - a.price : getDaysLeft(a.nextDate) - getDaysLeft(b.nextDate));
+
+      const listEl = document.getElementById("subList");
+      if (targetList.length === 0) {
+        listEl.innerHTML = `<div class="card empty">${currentTab === "active" ? "진행 중인 구독이 없습니다. 위에서 첫 구독을 추가해 보세요!" : "해지/종료된 이전 구독 기록이 없습니다."}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = targetList.map(s => {
+        const d = getDaysLeft(s.nextDate);
+        const isUrgent = s.status !== "ended" && d <= s.notifyDays;
+        const dText = d === 0 ? "D-Day" : d > 0 ? `D-${d}` : `D+${Math.abs(d)}`;
+        const cycleText = s.cycle === "monthly" ? "매월" : "매년";
+        const trialBadge = s.isTrial ? `<span class="badge badge-trial">무료체험 ${Number(s.trialMonths)}개월</span>` : "";
+        const safeId = escapeHtml(s.id);
+
+        return `
+          <div class="sub-item ${isUrgent ? "urgent" : ""} ${s.status === "ended" ? "ended" : ""}">
+            <div class="sub-info">
+              <h3>
+                ${escapeHtml(s.name)}
+                ${s.status !== "ended" ? `<span class="badge ${isUrgent ? "badge-urgent" : "badge-dday"}">${dText}</span>` : `<span class="badge badge-dday">종료됨</span>`}
+                ${trialBadge}
+              </h3>
+              <div class="sub-meta">
+                ${cycleText} · 시작/결제일: ${escapeHtml(s.lastPaidDate)}
+                ${s.status !== "ended" ? ` → <strong>${s.isTrial ? "유료 전환일" : "다음 결제"}: ${escapeHtml(s.nextDate)}</strong> · ${Number(s.notifyDays)}일 전 알림` : ""}
+                ${s.memo ? ` · 메모: ${escapeHtml(s.memo)}` : ""}
+              </div>
+            </div>
+            <div class="sub-right">
+              <span class="price">${Number(s.price).toLocaleString()}원</span>
+              ${s.status !== "ended"
+                ? `<button type="button" class="btn btn-outline btn-small" data-action="edit" data-id="${safeId}">수정</button>
+                   <button type="button" class="btn btn-outline btn-small" data-action="end" data-id="${safeId}">해지(보관)</button>`
+                : `<button type="button" class="btn btn-success" data-action="restart" data-id="${safeId}">다시 구독하기</button>`
+              }
+              <button type="button" class="btn btn-danger" data-action="delete" data-id="${safeId}">삭제</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function editSub(id) {
+      const t = subs.find(s => s.id === id);
+      if (!t) return;
+      document.getElementById("editId").value = t.id;
+      document.getElementById("name").value = t.name;
+      document.getElementById("price").value = t.price;
+      document.getElementById("cycle").value = t.cycle;
+      document.getElementById("lastPaidDate").value = t.lastPaidDate;
+      document.getElementById("notifyDays").value = String(t.notifyDays);
+      document.getElementById("memo").value = t.memo || "";
+      document.getElementById("isTrial").checked = !!t.isTrial;
+      document.getElementById("trialMonths").value = t.trialMonths || 1;
+      document.getElementById("trialMonthsWrap").style.display = t.isTrial ? "flex" : "none";
+      document.getElementById("formTitle").textContent = "구독 수정";
+      document.getElementById("btnSubmit").textContent = "수정 완료";
+      document.getElementById("btnCancelEdit").style.display = "inline-block";
+      updatePreview();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function endSub(id) {
+      if (!sb) return;
+      updateDbStatus("저장 중...");
+      const { data, error } = await sb
+        .from("subscriptions")
+        .update({ status: "ended" })
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) {
+        updateDbStatus("저장 실패");
+        alert("해지 처리에 실패했습니다: " + error.message);
+        return;
+      }
+
+      const idx = subs.findIndex(s => s.id === id);
+      if (idx >= 0) subs[idx] = fromRow(data);
+      updateDbStatus("동기화됨");
+      render();
+    }
+
+    async function restartSub(id) {
+      const t = subs.find(s => s.id === id);
+      if (!t || !sb) return;
+      const newLastPaid = todayStr();
+      const newNextDate = calcNextDate(newLastPaid, t.cycle, false, 0);
+
+      updateDbStatus("저장 중...");
+      const { data, error } = await sb
+        .from("subscriptions")
+        .update({
+          status: "active",
+          last_paid_date: newLastPaid,
+          is_trial: false,
+          next_date: newNextDate
+        })
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) {
+        updateDbStatus("저장 실패");
+        alert("재구독 처리에 실패했습니다: " + error.message);
+        return;
+      }
+
+      const idx = subs.findIndex(s => s.id === id);
+      if (idx >= 0) subs[idx] = fromRow(data);
+      currentTab = "active";
+      document.getElementById("tabActive").classList.add("active");
+      document.getElementById("tabEnded").classList.remove("active");
+      updateDbStatus("동기화됨");
+      render();
+      editSub(id);
+    }
+
+    async function deleteSub(id) {
+      if (!sb) return;
+      updateDbStatus("삭제 중...");
+      const { error } = await sb
+        .from("subscriptions")
+        .delete()
+        .eq("id", id);
+
+      if (error) {
+        updateDbStatus("삭제 실패");
+        alert("삭제에 실패했습니다: " + error.message);
+        return;
+      }
+
+      subs = subs.filter(s => s.id !== id);
+      updateDbStatus("동기화됨");
+      render();
+    }
+
+    function resetForm() {
+      document.getElementById("subForm").reset();
+      document.getElementById("editId").value = "";
+      document.getElementById("lastPaidDate").value = todayStr();
+      document.getElementById("trialMonthsWrap").style.display = "none";
+      document.getElementById("formTitle").textContent = "새 구독 추가";
+      document.getElementById("btnSubmit").textContent = "구독 저장하기";
+      document.getElementById("btnCancelEdit").style.display = "none";
+      updatePreview();
+    }
+
+    // 목록 버튼 이벤트 위임
+    document.getElementById("subList").addEventListener("click", e => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const { action, id } = btn.dataset;
+      if (action === "edit") editSub(id);
+      else if (action === "end") endSub(id);
+      else if (action === "restart") restartSub(id);
+      else if (action === "delete") deleteSub(id);
+    });
+
+    // 로그인 / 회원가입 탭 전환
+    document.getElementById("authTabLogin").addEventListener("click", () => {
+      authMode = "login";
+      document.getElementById("authTabLogin").classList.add("active");
+      document.getElementById("authTabRegister").classList.remove("active");
+      document.getElementById("btnAuthSubmit").textContent = "로그인";
+      showAuthMessage("");
+    });
+
+    document.getElementById("authTabRegister").addEventListener("click", () => {
+      authMode = "register";
+      document.getElementById("authTabRegister").classList.add("active");
+      document.getElementById("authTabLogin").classList.remove("active");
+      document.getElementById("btnAuthSubmit").textContent = "계정 만들기";
+      showAuthMessage("");
+    });
+
+    // 로그인 / 회원가입 처리
+    document.getElementById("authForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!sb) {
+        showAuthMessage("코드의 SUPABASE_URL과 SUPABASE_ANON_KEY를 먼저 입력해 주세요.");
+        return;
+      }
+
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const btn = document.getElementById("btnAuthSubmit");
+
+      btn.disabled = true;
+      btn.textContent = "확인 중...";
+      showAuthMessage("");
+
+      try {
+        if (authMode === "login") {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) {
+            showAuthMessage(translateAuthError(error.message));
+          } else if (data.user) {
+            await enterApp(data.user);
+          }
+        } else {
+          const { data, error } = await sb.auth.signUp({ email, password });
+          if (error) {
+            showAuthMessage(translateAuthError(error.message));
+          } else if (data.session && data.user) {
+            await enterApp(data.user);
+          } else {
+            showAuthMessage(
+              "",
+              "가입 확인 메일을 보냈습니다. 메일함의 인증 링크를 누른 뒤 로그인해 주세요. (테스트 중이라면 Supabase 인증 설정에서 이메일 확인 옵션을 끌 수 있습니다.)"
+            );
+          }
+        }
+      } catch (err) {
+        showAuthMessage("서버 연결에 실패했습니다. 인터넷 연결과 Supabase 설정을 확인해 주세요.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = authMode === "login" ? "로그인" : "계정 만들기";
+      }
+    });
+
+    document.getElementById("btnLogout").addEventListener("click", async () => {
+      if (sb) await sb.auth.signOut();
+      showAuthScreen();
+    });
+
+    // 구독 추가 / 수정 저장
+    document.getElementById("subForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!sb || !currentUser) return;
+
+      const editId = document.getElementById("editId").value;
+      const name = document.getElementById("name").value.trim();
+      const price = Math.max(0, Math.round(Number(document.getElementById("price").value || 0)));
+      const cycle = document.getElementById("cycle").value === "yearly" ? "yearly" : "monthly";
+      const lastPaidDate = document.getElementById("lastPaidDate").value;
+      const notifyDays = Number(document.getElementById("notifyDays").value);
+      const memo = document.getElementById("memo").value.trim();
+      const isTrial = document.getElementById("isTrial").checked;
+      const trialMonths = Math.max(1, Number(document.getElementById("trialMonths").value || 1));
+      const nextDate = calcNextDate(lastPaidDate, cycle, isTrial, trialMonths);
+
+      const payload = {
+        name,
+        price,
+        cycle,
+        last_paid_date: lastPaidDate,
+        next_date: nextDate,
+        notify_days: notifyDays,
+        memo,
+        is_trial: isTrial,
+        trial_months: trialMonths,
+        status: "active"
+      };
+
+      const btn = document.getElementById("btnSubmit");
+      btn.disabled = true;
+      updateDbStatus("저장 중...");
+
+      try {
+        if (editId) {
+          const { data, error } = await sb
+            .from("subscriptions")
+            .update(payload)
+            .eq("id", editId)
+            .select()
+            .single();
+
+          if (error) throw error;
+          const idx = subs.findIndex(s => s.id === editId);
+          if (idx >= 0) subs[idx] = fromRow(data);
+        } else {
+          const { data, error } = await sb
+            .from("subscriptions")
+            .insert({ ...payload, user_id: currentUser.id })
+            .select()
+            .single();
+
+          if (error) throw error;
+          subs.push(fromRow(data));
+        }
+
+        updateDbStatus("동기화됨");
+        resetForm();
+        render();
+      } catch (err) {
+        updateDbStatus("저장 실패");
+        alert("저장에 실패했습니다: " + (err.message || "알 수 없는 오류"));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("isTrial").addEventListener("change", e => {
+      document.getElementById("trialMonthsWrap").style.display = e.target.checked ? "flex" : "none";
+      updatePreview();
+    });
+
+    document.getElementById("btnCancelEdit").addEventListener("click", resetForm);
+    document.getElementById("lastPaidDate").addEventListener("change", updatePreview);
+    document.getElementById("cycle").addEventListener("change", updatePreview);
+    document.getElementById("trialMonths").addEventListener("input", updatePreview);
+    document.getElementById("price").addEventListener("input", updatePreview);
+    document.getElementById("sortSelect").addEventListener("change", render);
+
+    document.getElementById("tabActive").addEventListener("click", () => {
+      currentTab = "active";
+      document.getElementById("tabActive").classList.add("active");
+      document.getElementById("tabEnded").classList.remove("active");
+      render();
+    });
+
+    document.getElementById("tabEnded").addEventListener("click", () => {
+      currentTab = "ended";
+      document.getElementById("tabEnded").classList.add("active");
+      document.getElementById("tabActive").classList.remove("active");
+      render();
+    });
+
+    document.getElementById("btnNotifyPerm").addEventListener("click", () => {
+      if (!("Notification" in window)) return alert("이 브라우저는 알림 기능을 지원하지 않습니다.");
+      Notification.requestPermission().then(perm => alert(perm === "granted" ? "알림이 허용되었습니다!" : "알림 권한이 거부되었습니다."));
+    });
+
+    document.getElementById("btnTestNotify").addEventListener("click", () => {
+      if (!("Notification" in window)) return alert("이 브라우저는 알림 기능을 지원하지 않습니다.");
+      if (Notification.permission !== "granted") return alert("먼저 '브라우저 알림 허용' 버튼을 눌러주세요.");
+      new Notification("구독 지킴이 알림 테스트", { body: "결제/유료 전환 3일 전! 곧 구독료가 결제될 예정입니다." });
+    });
+
+    // 초기화: 기존 로그인 세션 자동 복원
+    (async function init() {
+      if (!window.supabase) {
+        showAuthMessage("Supabase 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.");
+        return;
+      }
+      if (!isConfigured) {
+        showAuthMessage("코드의 SUPABASE_URL과 SUPABASE_ANON_KEY를 본인의 Supabase 프로젝트 값으로 바꿔 주세요.");
+        return;
+      }
+
+      sb.auth.onAuthStateChange(event => {
+        if (event === "SIGNED_OUT" && currentUser) showAuthScreen();
+      });
+
+      const { data } = await sb.auth.getSession();
+      if (data && data.session && data.session.user) {
+        await enterApp(data.session.user);
+      }
+    })();
+  </script>
+</body>
+</html>
